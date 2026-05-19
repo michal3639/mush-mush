@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>המוש-מוש שלי - אפליקציה לוויסות רגשי</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&family=Rubik:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Rubik', sans-serif;
+            background-color: #fdf8f5;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-kid {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-kid:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .btn-kid:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden-step {
+            display: none !important;
+        }
+
+        .progress-bar-fill {
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* אנימציית נשימה לדמות */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.03) translateY(-4px); }
+        }
+        .breathe-anim {
+            animation: breathe 3.5s infinite ease-in-out;
+        }
+
+        /* סימון משפט נבחר */
+        .selected-sentence {
+            border-color: #a855f7 !important; /* סגול */
+            background-color: #faf5ff !important; /* רקע סגול בהיר */
+            box-shadow: 0 10px 25px rgba(168, 85, 247, 0.2) !important;
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+    <div id="app" class="max-w-5xl mx-auto">
+        
+        <header class="flex justify-between items-center mb-8 glass-panel p-5 rounded-3xl">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white text-2xl shadow-lg">
+                    <i class="fa-solid fa-face-smile-beam"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black text-gray-800 tracking-tight">המוש-מוש שלי</h1>
+                    <p class="text-sm font-medium text-gray-500">קבוצת מוכנות לא' - כלים לוויסות רגשי</p>
+                </div>
+            </div>
+            <button onclick="showDashboard()" id="backToDashBtn" class="hidden bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2.5 rounded-xl font-bold transition-colors">
+                <i class="fa-solid fa-arrow-right ml-2"></i> חזרה לקבוצה
+            </button>
+        </header>
+
+        <div id="dashboardView" class="fade-in">
+            <div class="mb-6 flex justify-between items-end px-2">
+                <h2 class="text-2xl font-bold text-gray-800">ילדי הקבוצה (8)</h2>
+                <p class="text-sm font-medium text-red-500 bg-red-50 px-3 py-1 rounded-full"><i class="fa-solid fa-circle-play ml-1"></i> לחצי על SOS בזמן משבר</p>
+            </div>
+            
+            <div id="kidsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                </div>
+        </div>
+
+        <div id="wizardView" class="hidden-step glass-panel rounded-3xl p-6 md:p-10 shadow-2xl max-w-3xl mx-auto relative overflow-hidden">
+            
+            <div class="mb-10">
+                <div class="flex justify-between mb-2 text-sm font-bold text-gray-500">
+                    <span id="wizardTitle">שלב 1: אפיון המוש-מוש</span>
+                    <span id="wizardStepText" class="bg-gray-100 px-3 py-1 rounded-full">1 מתוך 4</span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-4 shadow-inner">
+                    <div id="progressBar" class="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-500 h-4 rounded-full progress-bar-fill" style="width: 25%"></div>
+                </div>
+            </div>
+
+            <div id="loadingOverlay" class="hidden-step flex-col items-center justify-center p-12 text-center my-8">
+                <div class="relative w-24 h-24 mb-8">
+                    <div class="absolute inset-0 border-4 border-purple-200 rounded-full"></div>
+                    <div class="absolute inset-0 border-4 border-purple-500 rounded-full border-t-transparent animate-spin"></div>
+                    <i class="fa-solid fa-wand-magic-sparkles text-3xl text-purple-500 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"></i>
+                </div>
+                <h3 id="loadingStatusText" class="text-3xl font-black text-gray-800 mb-2">מערבבים צבעים ודמיון...</h3>
+                <p class="text-gray-500 text-lg font-medium">בינה מלאכותית מציירת את המוש-מוש שלכם, זה ייקח רק כמה שניות!</p>
+            </div>
+
+            <div id="step1" class="step-content fade-in">
+                <div class="text-center mb-8">
+                    <h3 class="text-3xl font-black text-gray-800 mb-2">איך נראה המוש-מוש שלנו?</h3>
+                    <p class="text-gray-500">אשת חינוך יקרה, שאלי את הילד והקלידי את תשובותיו בעברית.</p>
+                </div>
+
+                <div class="space-y-6 max-w-xl mx-auto bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2 text-lg">1. באיזו צורה המושמוש שלך?</label>
+                        <input type="text" id="qShape" class="w-full bg-gray-50 border-2 border-purple-100 rounded-xl p-4 text-lg focus:outline-none focus:border-purple-400 transition-colors" placeholder="לדוגמה: כלב קטן ומתולתל, ענן עגול...">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2 text-lg">2. באיזה צבע או צבעים הוא?</label>
+                        <input type="text" id="qColor" class="w-full bg-gray-50 border-2 border-purple-100 rounded-xl p-4 text-lg focus:outline-none focus:border-purple-400 transition-colors" placeholder="לדוגמה: לבן עם נקודות אדומות...">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2 text-lg">3. האם יש לו אביזר או פריט לבוש מיוחד?</label>
+                        <input type="text" id="qAccessory" class="w-full bg-gray-50 border-2 border-purple-100 rounded-xl p-4 text-lg focus:outline-none focus:border-purple-400 transition-colors" placeholder="לדוגמה: כובע רחב שוליים, משקפיים...">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2 text-lg">4. תאר את הבעת הפנים שלו</label>
+                        <input type="text" id="qExpression" class="w-full bg-gray-50 border-2 border-purple-100 rounded-xl p-4 text-lg focus:outline-none focus:border-purple-400 transition-colors" placeholder="לדוגמה: חיוך גדול ולשון בחוץ...">
+                    </div>
+                </div>
+                
+                <div class="text-center mt-10">
+                    <button onclick="generateMoshImage()" class="btn-kid bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-black text-xl px-12 py-5 rounded-full shadow-xl">
+                        צור דמות בקסם! <i class="fa-solid fa-wand-sparkles ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="step2" class="step-content hidden-step fade-in text-center">
+                <h3 class="text-3xl font-black text-gray-800 mb-8">וואו! הנה המוש-מוש שלכם!</h3>
+                
+                <div class="flex justify-center mb-10 relative">
+                    <div class="p-2 bg-gradient-to-br from-purple-200 to-pink-200 rounded-[2.5rem] shadow-2xl breathe-anim">
+                        <img id="moshImagePreview" src="" alt="המוש-מוש שלי" class="w-72 h-72 object-cover rounded-[2rem] bg-white border-4 border-white">
+                    </div>
+                </div>
+
+                <div class="max-w-sm mx-auto mb-10 bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <p class="font-bold text-gray-700 mb-3 text-lg">איך קוראים לו?</p>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 right-0 pr-5 flex items-center pointer-events-none text-pink-400">
+                            <i class="fa-solid fa-tag text-xl"></i>
+                        </div>
+                        <input type="text" id="moshNameInput" value="מוש-מוש" class="w-full bg-pink-50 border-2 border-pink-200 rounded-full py-4 pr-14 pl-4 text-2xl font-black text-center text-gray-800 focus:outline-none focus:border-pink-500 transition-colors shadow-inner">
+                    </div>
+                </div>
+
+                <button onclick="saveNameAndGoToStep3()" class="btn-kid bg-gradient-to-r from-pink-400 to-rose-500 text-white font-black text-xl px-12 py-5 rounded-full shadow-xl">המשך לשלב הבא <i class="fa-solid fa-arrow-left mr-2"></i></button>
+            </div>
+
+            <div id="step3" class="step-content hidden-step fade-in text-center">
+                <h3 class="text-3xl font-black text-gray-800 mb-3">מה משפט הקסם שלנו?</h3>
+                <p class="text-gray-500 mb-6 text-lg">בחרו משפט עבור <span id="displayNameDisplay" class="font-bold text-purple-600">המוש-מוש</span> כדי לשמוע אותו:</p>
+                
+                <div class="bg-indigo-50 p-4 rounded-3xl mb-8 inline-block shadow-inner border border-indigo-100">
+                    <p class="font-bold text-indigo-800 mb-3 text-lg">מי מדבר?</p>
+                    <div class="flex justify-center gap-6">
+                        <label class="flex items-center gap-2 cursor-pointer bg-white px-5 py-3 rounded-2xl shadow-sm border border-indigo-100 hover:bg-indigo-100 transition-colors">
+                            <input type="radio" name="voiceGender" value="female" checked class="w-6 h-6 text-pink-500">
+                            <span class="text-xl font-bold text-gray-700">קול של בת</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer bg-white px-5 py-3 rounded-2xl shadow-sm border border-indigo-100 hover:bg-indigo-100 transition-colors">
+                            <input type="radio" name="voiceGender" value="male" class="w-6 h-6 text-blue-500">
+                            <span class="text-xl font-bold text-gray-700">קול של בן</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-5 max-w-lg mx-auto mb-8">
+                    <button onclick="selectAndPlaySentence('אני יודעת שאני יכולה, אנוח רגע ואמשיך', this)" class="sentence-btn btn-kid bg-white border-2 border-green-200 hover:border-green-400 rounded-3xl p-5 text-xl font-bold text-green-700 flex items-center justify-between group shadow-sm transition-all">
+                        <span>"אני יודעת שאני יכולה, אנוח רגע ואמשיך"</span>
+                        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-500 group-hover:bg-green-500 group-hover:text-white transition-colors"><i class="fa-solid fa-volume-high"></i></div>
+                    </button>
+                    
+                    <button onclick="selectAndPlaySentence('בוא ניקח נשימה עמוקה וננשוף...', this)" class="sentence-btn btn-kid bg-white border-2 border-blue-200 hover:border-blue-400 rounded-3xl p-5 text-xl font-bold text-blue-700 flex items-center justify-between group shadow-sm transition-all">
+                        <span>"בוא ניקח נשימה עמוקה וננשוף..."</span>
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors"><i class="fa-solid fa-volume-high"></i></div>
+                    </button>
+
+                    <button onclick="selectAndPlaySentence('אתה חזק ואתה יכול לעשות את זה!', this)" class="sentence-btn btn-kid bg-white border-2 border-orange-200 hover:border-orange-400 rounded-3xl p-5 text-xl font-bold text-orange-700 flex items-center justify-between group shadow-sm transition-all">
+                        <span>"אתה חזק ואתה יכול לעשות את זה!"</span>
+                        <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center text-orange-500 group-hover:bg-orange-500 group-hover:text-white transition-colors"><i class="fa-solid fa-volume-high"></i></div>
+                    </button>
+                </div>
+                
+                <div class="bg-gray-50 p-6 rounded-3xl border border-gray-100 max-w-lg mx-auto">
+                    <p class="font-bold text-gray-700 mb-3 text-right">או הקלידו משפט מותאם אישית (לחצו על הרמקול לשמיעה):</p>
+                    <div class="flex gap-3">
+                        <input type="text" id="customSentence" placeholder="הקלידו כאן משפט משלכם..." class="flex-1 bg-white border-2 border-gray-200 rounded-2xl px-5 text-lg font-medium focus:outline-none focus:border-purple-400 shadow-inner">
+                        <button onclick="selectAndPlayCustomSentence()" class="bg-purple-500 hover:bg-purple-600 text-white w-14 h-14 rounded-2xl flex items-center justify-center transition-colors shadow-md text-xl" title="השמע משפט">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-10 text-center border-t-2 border-gray-100 pt-8">
+                    <button onclick="confirmAndGoToStep4()" class="btn-kid bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-black text-2xl px-12 py-5 rounded-full shadow-xl">
+                        שמור בחירה והמשך <i class="fa-solid fa-arrow-left mr-2"></i>
+                    </button>
+                </div>
+
+            </div>
+
+            <div id="step4" class="step-content hidden-step fade-in text-center flex flex-col items-center">
+                <div class="mb-8">
+                    <span class="inline-block bg-gradient-to-r from-yellow-300 to-yellow-500 text-yellow-900 px-6 py-1.5 rounded-full text-sm font-black mb-4 shadow-md uppercase tracking-wider"><i class="fa-solid fa-star"></i> קסם החיים הופעל <i class="fa-solid fa-star"></i></span>
+                    <h3 class="text-4xl font-black text-gray-800">הנה <span id="finalNameDisplay" class="text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-pink-500">המוש-מוש</span> שלך!</h3>
+                </div>
+                
+                <div class="flex justify-center mb-8 relative w-full max-w-md">
+                    <div class="p-2 bg-gradient-to-br from-purple-200 to-pink-200 rounded-[2.5rem] shadow-xl breathe-anim mx-auto">
+                        <img id="finalImagePreview" src="" alt="המוש-מוש שלי" class="w-56 h-56 object-cover rounded-[2rem] bg-white border-4 border-white">
+                    </div>
+                    <button onclick="playMoshVoice()" class="absolute -bottom-6 right-1/4 sm:right-1/3 bg-yellow-400 hover:bg-yellow-300 text-yellow-900 w-16 h-16 rounded-full flex items-center justify-center shadow-2xl transition-transform hover:scale-110 border-4 border-white z-10">
+                        <i class="fa-solid fa-volume-high text-2xl"></i>
+                    </button>
+                </div>
+
+                <div class="bg-blue-50 rounded-3xl p-8 mb-8 w-full max-w-lg mx-auto border-2 border-blue-100 shadow-inner">
+                    <p class="text-blue-400 font-bold mb-2 uppercase tracking-wide text-sm">משפט הקסם שעוזר לי:</p>
+                    <p id="finalSentenceDisplay" class="text-3xl font-black text-blue-900 leading-tight">"אני כאן כדי לעזור!"</p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-5 w-full max-w-lg mb-8">
+                    <button onclick="saveCharacterToDashboard()" class="btn-kid bg-gradient-to-r from-emerald-400 to-emerald-500 text-white font-black text-xl px-8 py-4 rounded-full shadow-xl flex items-center justify-center w-full sm:w-auto">
+                        <i class="fa-solid fa-check ml-2"></i> שמור לקבוצה
+                    </button>
+                    <button onclick="downloadVideo()" class="btn-kid bg-white border-2 border-gray-200 text-gray-600 hover:bg-gray-50 font-black text-xl px-8 py-4 rounded-full shadow-sm flex items-center justify-center w-full sm:w-auto">
+                        <i class="fa-solid fa-download ml-2 text-indigo-500"></i> הורד כסרטון
+                    </button>
+                </div>
+
+                <div class="w-full max-w-lg border-t-2 border-gray-100 pt-6 mt-2">
+                     <button onclick="goToStep(3)" class="text-gray-500 hover:text-purple-600 font-bold text-lg transition-colors bg-gray-50 hover:bg-gray-100 px-6 py-3 rounded-2xl w-full">
+                         <i class="fa-solid fa-rotate-right ml-2"></i> התחרטנו! נרצה לחזור ולשנות את הקול או המשפט
+                     </button>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="editNameModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden-step flex items-center justify-center p-4">
+            <div class="bg-white rounded-[2rem] p-8 max-w-sm w-full text-center shadow-2xl">
+                <h3 class="text-2xl font-black text-gray-800 mb-6">עריכת שם הילד/ה</h3>
+                <input type="text" id="editKidNameInput" class="w-full bg-gray-50 border-2 border-purple-200 rounded-xl p-4 text-xl font-bold text-center text-gray-700 focus:outline-none focus:border-purple-500 transition-colors mb-6" placeholder="הקלד שם חדש...">
+                <div class="flex gap-3">
+                    <button onclick="closeEditNameModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-bold transition-colors">ביטול</button>
+                    <button onclick="saveKidName()" class="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-3 rounded-xl font-bold transition-colors shadow-md">שמור</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="sosModal" class="fixed inset-0 bg-white/95 backdrop-blur-md z-50 hidden-step flex-col items-center justify-center p-4">
+            <button onclick="closeSOS()" class="absolute top-6 right-6 w-16 h-16 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-3xl text-gray-500 transition-colors shadow-inner">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <h2 id="sosKidName" class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-500 mb-10 text-center">המוש-מוש של יוסי</h2>
+            
+            <div class="relative mb-12">
+                <div class="p-3 bg-gradient-to-br from-blue-300 via-purple-300 to-pink-300 rounded-[4rem] shadow-2xl breathe-anim">
+                    <img id="sosImage" src="" class="w-72 h-72 md:w-96 md:h-96 object-cover rounded-[3.5rem] bg-white border-8 border-white">
+                </div>
+            </div>
+            
+            <div class="bg-white p-8 md:p-10 rounded-[2.5rem] shadow-2xl border border-gray-100 max-w-3xl w-full text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-3 h-full bg-gradient-to-b from-pink-400 to-purple-500"></div>
+                <p id="sosSentence" class="text-4xl md:text-5xl font-black text-gray-800 leading-tight">"הכל יהיה בסדר, אני איתך!"</p>
+                <button onclick="playSOSVoice()" class="mt-8 bg-purple-100 text-purple-700 hover:bg-purple-200 px-8 py-4 rounded-full font-black text-xl transition-colors inline-flex items-center gap-3 shadow-sm">
+                    <i class="fa-solid fa-volume-high"></i> השמע שוב
+                </button>
+            </div>
+        </div>
+
+        <div id="customAlert" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] hidden-step flex items-center justify-center p-4">
+            <div class="bg-white rounded-[2rem] p-10 max-w-md w-full text-center shadow-2xl">
+                <div id="customAlertIcon" class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center text-blue-500 text-4xl mx-auto mb-6">
+                    <i class="fa-solid fa-info"></i>
+                </div>
+                <p id="customAlertText" class="text-xl font-bold text-gray-800 mb-8 leading-relaxed"></p>
+                <button id="customAlertBtn" onclick="closeCustomAlert()" class="bg-gradient-to-r from-blue-500 to-blue-600 text-white px-8 py-4 rounded-full font-black text-xl w-full hover:shadow-lg transition-all">הבנתי, תודה!</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const apiKey = ""; 
+        
+        // --- מסד נתונים זמני של 8 הילדים ---
+        const kidsData = [
+            { id: 1, name: "איתן", hasCharacter: false, char: null },
+            { id: 2, name: "אריאל", hasCharacter: false, char: null },
+            { id: 3, name: "עידו", hasCharacter: false, char: null },
+            { id: 4, name: "ליהי", hasCharacter: false, char: null },
+            { id: 5, name: "תום", hasCharacter: false, char: null },
+            { id: 6, name: "שירה", hasCharacter: false, char: null },
+            { id: 7, name: "מיקה", hasCharacter: false, char: null },
+            { id: 8, name: "אנדריאה", hasCharacter: false, char: null },
+        ];
+
+        let currentKidId = null;
+        let editingKidId = null;
+        let tempChar = {}; 
+
+        const stepTitles = [
+            "אפיון הדמות",
+            "בחירת שם ותמונה",
+            "משפט הכוח",
+            "קסם החיים!"
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDashboard();
+        });
+
+        function showCustomAlert(msg, showButton = true, iconClass = "fa-solid fa-info") {
+            document.getElementById('customAlertText').innerText = msg;
+            const btn = document.getElementById('customAlertBtn');
+            if (showButton) {
+                btn.classList.remove('hidden-step');
+            } else {
+                btn.classList.add('hidden-step');
+            }
+            const iconContainer = document.getElementById('customAlertIcon');
+            iconContainer.innerHTML = `<i class="${iconClass}"></i>`;
+            document.getElementById('customAlert').classList.remove('hidden-step');
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('customAlert').classList.add('hidden-step');
+        }
+
+        // --- עריכת שם ילד (Modal) ---
+        function openEditNameModal(kidId) {
+            editingKidId = kidId;
+            const kid = kidsData.find(k => k.id === kidId);
+            if (kid) {
+                document.getElementById('editKidNameInput').value = kid.name;
+                document.getElementById('editNameModal').classList.remove('hidden-step');
+                document.getElementById('editNameModal').classList.add('flex');
+            }
+        }
+
+        function closeEditNameModal() {
+            document.getElementById('editNameModal').classList.add('hidden-step');
+            document.getElementById('editNameModal').classList.remove('flex');
+            editingKidId = null;
+        }
+
+        function saveKidName() {
+            const newName = document.getElementById('editKidNameInput').value.trim();
+            if (newName && editingKidId !== null) {
+                const kid = kidsData.find(k => k.id === editingKidId);
+                if (kid) {
+                    kid.name = newName;
+                    renderDashboard(); 
+                }
+            }
+            closeEditNameModal();
+        }
+
+        // --- לוח בקרה ---
+        function renderDashboard() {
+            const grid = document.getElementById('kidsGrid');
+            grid.innerHTML = '';
+
+            kidsData.forEach(kid => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-3xl p-6 shadow-sm border border-gray-100 hover:shadow-xl transition-shadow relative overflow-hidden flex flex-col items-center group";
+                
+                let html = `
+                <div class="flex items-center justify-center gap-2 mb-1 w-full relative">
+                    <h3 class="text-2xl font-black text-gray-800">${kid.name}</h3>
+                    <button onclick="openEditNameModal(${kid.id})" class="text-gray-400 hover:text-purple-600 transition-colors absolute left-0" title="ערוך שם">
+                        <i class="fa-solid fa-pen text-sm"></i>
+                    </button>
+                </div>
+                `;
+                
+                if (kid.hasCharacter) {
+                    html += `<p class="text-sm font-bold text-purple-500 mb-4 bg-purple-50 px-3 py-1 rounded-full"><i class="fa-solid fa-tag ml-1"></i>${kid.char.moshName}</p>`;
+                    html += `<div class="w-32 h-32 rounded-3xl bg-gray-50 flex items-center justify-center mb-6 relative overflow-hidden border-4 border-white shadow-md group-hover:scale-105 transition-transform">
+                                <img src="${kid.char.imageUrl}" class="w-full h-full object-cover">
+                             </div>`;
+                    
+                    html += `<div class="w-full flex gap-3 mt-auto">`;
+                    html += `<button onclick="startWizard(${kid.id})" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-2xl text-sm font-bold transition-colors">ערוך</button>`;
+                    html += `<button onclick="openSOS(${kid.id})" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-2xl text-lg font-black transition-colors shadow-md flex items-center justify-center gap-2"><i class="fa-solid fa-play"></i> SOS</button>`;
+                    html += `</div>`;
+                } else {
+                    html += `<p class="text-sm font-medium text-gray-400 mb-4">טרם נוצר</p>`;
+                    html += `<div class="w-32 h-32 rounded-3xl border-4 border-dashed border-gray-100 flex items-center justify-center mb-6 text-gray-300 text-4xl bg-gray-50">
+                                <i class="fa-solid fa-plus"></i>
+                             </div>`;
+                    html += `<button onclick="startWizard(${kid.id})" class="w-full bg-gradient-to-r from-purple-100 to-pink-100 hover:from-purple-200 hover:to-pink-200 text-purple-700 py-4 rounded-2xl font-black transition-colors mt-auto text-lg shadow-sm border border-purple-200">צור מוש-מוש</button>`;
+                }
+
+                card.innerHTML = html;
+                grid.appendChild(card);
+            });
+        }
+
+        function showDashboard() {
+            document.getElementById('dashboardView').classList.remove('hidden-step');
+            document.getElementById('wizardView').classList.add('hidden-step');
+            document.getElementById('backToDashBtn').classList.add('hidden');
+            renderDashboard();
+        }
+
+        function showWizard() {
+            document.getElementById('dashboardView').classList.add('hidden-step');
+            document.getElementById('wizardView').classList.remove('hidden-step');
+            document.getElementById('backToDashBtn').classList.remove('hidden');
+        }
+
+        function startWizard(kidId) {
+            currentKidId = kidId;
+            const kid = kidsData.find(k => k.id === kidId);
+            if(kid.hasCharacter) {
+                tempChar = JSON.parse(JSON.stringify(kid.char));
+            } else {
+                tempChar = { imageUrl: '', moshName: 'מוש-מוש', sentence: '', gender: 'female' };
+                document.getElementById('qShape').value = '';
+                document.getElementById('qColor').value = '';
+                document.getElementById('qAccessory').value = '';
+                document.getElementById('qExpression').value = '';
+                document.getElementById('moshNameInput').value = 'מוש-מוש';
+                document.getElementById('customSentence').value = '';
+            }
+            
+            showWizard();
+            goToStep(1);
+        }
+
+        function goToStep(stepNum) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.add('hidden-step'));
+            document.getElementById('loadingOverlay').classList.add('hidden-step');
+
+            document.getElementById(`step${stepNum}`).classList.remove('hidden-step');
+
+            document.getElementById('progressBar').style.width = `${(stepNum / 4) * 100}%`;
+            document.getElementById('wizardStepText').innerText = `${stepNum} מתוך 4`;
+            document.getElementById('wizardTitle').innerText = `שלב ${stepNum}: ${stepTitles[stepNum-1]}`;
+
+            if(stepNum === 3) {
+                document.getElementById('displayNameDisplay').innerText = tempChar.moshName;
+                if (tempChar.gender) {
+                    const genderRadio = document.querySelector(`input[name="voiceGender"][value="${tempChar.gender}"]`);
+                    if(genderRadio) genderRadio.checked = true;
+                }
+                // ניקוי סימונים קודמים במעבר לשלב 3
+                document.querySelectorAll('.sentence-btn').forEach(btn => btn.classList.remove('selected-sentence'));
+            }
+
+            if (stepNum === 4) {
+                document.getElementById('finalNameDisplay').innerText = tempChar.moshName;
+                document.getElementById('finalSentenceDisplay').innerText = `"${tempChar.sentence}"`;
+                document.getElementById('finalImagePreview').src = tempChar.imageUrl;
+                setTimeout(playMoshVoice, 600); 
+            }
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (e) {
+                    console.warn(`API call failed. Retry ${i + 1} of ${maxRetries}. Delaying ${delays[i]}ms.`);
+                    if (i === maxRetries - 1) throw e;
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+        }
+
+        async function generateMoshImage() {
+            const shape = document.getElementById('qShape').value || 'יצור עגול וחמוד';
+            const color = document.getElementById('qColor').value || 'צבעוני';
+            const accessory = document.getElementById('qAccessory').value || 'ללא תוספות';
+            const expression = document.getElementById('qExpression').value || 'מחייך בשמחה';
+
+            document.getElementById('step1').classList.add('hidden-step');
+            document.getElementById('loadingOverlay').classList.remove('hidden-step');
+            
+            const loadingText = document.getElementById('loadingStatusText');
+            loadingText.innerText = "מצייר את המוש-מוש בסגנון פיקסאר...";
+
+            const promptText = `A cute, comforting imaginary friend character for a child, completely isolated on a solid white background. 3D Pixar animation style, Disney Pixar movie character, highly detailed 3D render, extremely friendly and soft, magical aura. Character details:
+            צורה: ${shape}.
+            צבעים: ${color}.
+            אביזרים: ${accessory}.
+            הבעת פנים: ${expression}.
+            High quality, child-friendly, bright soft volumetric lighting, masterpiece, 8k resolution.`;
+
+            try {
+                if (apiKey === undefined || apiKey === null || apiKey === "") throw new Error("API key is missing");
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${apiKey}`;
+                const payload = {
+                    instances: [{ prompt: promptText }],
+                    parameters: { sampleCount: 1 }
+                };
+
+                const result = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (result && result.predictions && result.predictions[0]) {
+                    tempChar.imageUrl = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                } else {
+                    throw new Error("לא התקבלו נתוני תמונה מהשרת.");
+                }
+            } catch (error) {
+                console.error("יצירת התמונה נכשלה:", error);
+                showCustomAlert("מערכת הציור עמוסה כרגע. נסו שוב מאוחר יותר!");
+                tempChar.imageUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='50%25' r='50%25'%3E%3Cstop offset='0%25' stop-color='%23E9D5FF'/%3E%3Cstop offset='100%25' stop-color='%23C084FC'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='100' cy='100' r='90' fill='url(%23g)'/%3E%3Ccircle cx='75' cy='85' r='18' fill='white'/%3E%3Ccircle cx='125' cy='85' r='18' fill='white'/%3E%3Ccircle cx='75' cy='85' r='8' fill='%234B5563'/%3E%3Ccircle cx='125' cy='85' r='8' fill='%234B5563'/%3E%3Ccircle cx='72' cy='82' r='3' fill='white'/%3E%3Ccircle cx='122' cy='82' r='3' fill='white'/%3E%3Cpath d='M70 135 Q100 165 130 135' fill='none' stroke='%234B5563' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E";
+            }
+
+            document.getElementById('moshImagePreview').src = tempChar.imageUrl;
+            goToStep(2);
+        }
+
+        function saveNameAndGoToStep3() {
+            const input = document.getElementById('moshNameInput').value.trim();
+            tempChar.moshName = input || 'מוש-מוש';
+            goToStep(3);
+        }
+
+        // --- בחירת קול ושמיעה מוקדמת (ללא מעבר שלב) ---
+        function selectAndPlaySentence(text, btnElement) {
+            // מסיר סימון מכפתורים קודמים
+            document.querySelectorAll('.sentence-btn').forEach(btn => {
+                btn.classList.remove('selected-sentence');
+            });
+            // מוסיף סימון לכפתור הנבחר
+            if (btnElement) {
+                btnElement.classList.add('selected-sentence');
+            }
+            
+            tempChar.sentence = text;
+            tempChar.gender = document.querySelector('input[name="voiceGender"]:checked').value;
+            speakSentence(text);
+        }
+
+        function selectAndPlayCustomSentence() {
+            const input = document.getElementById('customSentence').value.trim();
+            if(input) {
+                document.querySelectorAll('.sentence-btn').forEach(btn => {
+                    btn.classList.remove('selected-sentence');
+                });
+                tempChar.sentence = input;
+                tempChar.gender = document.querySelector('input[name="voiceGender"]:checked').value;
+                speakSentence(input);
+            } else {
+                document.getElementById('customSentence').focus();
+            }
+        }
+
+        // --- אישור הבחירה ומעבר שלב סופי ---
+        function confirmAndGoToStep4() {
+            if (!tempChar.sentence) {
+                showCustomAlert("אנא בחרו או הקלידו משפט קסם לפני שממשיכים.", true, "fa-solid fa-circle-exclamation text-yellow-500");
+                return;
+            }
+            // מוודא שהמגדר מעודכן (למקרה ששינו את הכפתור בן/בת אבל לא לחצו שוב לשמוע)
+            tempChar.gender = document.querySelector('input[name="voiceGender"]:checked').value;
+            goToStep(4);
+        }
+
+        function saveCharacterToDashboard() {
+            const kidIndex = kidsData.findIndex(k => k.id === currentKidId);
+            if(kidIndex > -1) {
+                kidsData[kidIndex].hasCharacter = true;
+                kidsData[kidIndex].char = JSON.parse(JSON.stringify(tempChar));
+            }
+            showDashboard();
+        }
+
+        function speakSentence(text) {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'he-IL'; 
+            
+            const gender = tempChar.gender || 'female';
+            if (gender === 'female') {
+                utterance.pitch = 1.4;
+                utterance.rate = 0.85;
+            } else {
+                utterance.pitch = 0.8;
+                utterance.rate = 0.85;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function playMoshVoice() {
+            if(tempChar.sentence) {
+                speakSentence(tempChar.sentence);
+            }
+        }
+
+        function pcmToWav(base64Pcm, sampleRate) {
+            const binaryStr = atob(base64Pcm);
+            const pcmLength = binaryStr.length;
+            const wavBuffer = new ArrayBuffer(44 + pcmLength);
+            const view = new DataView(wavBuffer);
+
+            const writeString = (view, offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmLength, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); 
+            view.setUint16(22, 1, true); 
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true); 
+            view.setUint16(32, 2, true); 
+            view.setUint16(34, 16, true); 
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmLength, true);
+
+            for (let i = 0; i < pcmLength; i++) {
+                view.setUint8(44 + i, binaryStr.charCodeAt(i));
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        async function downloadVideo() {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            window.speechSynthesis.cancel(); 
+
+            showCustomAlert("מייצר סרטון אנימציה וקול... אנא המתינו (כ-10 שניות).", false, "fa-solid fa-clapperboard fa-beat-fade");
+
+            try {
+                const voiceName = (tempChar.gender === 'female') ? "Aoede" : "Puck";
+                const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+                const ttsPayload = {
+                    contents: [{ parts: [{ text: tempChar.sentence }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                const ttsResponse = await fetchWithRetry(ttsUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ttsPayload)
+                });
+
+                const inlineData = ttsResponse?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+                if (!inlineData) throw new Error("יצירת הקול נכשלה");
+
+                const mimeType = inlineData.mimeType || 'audio/L16;rate=24000';
+                const rateMatch = mimeType.match(/rate=(\d+)/);
+                const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                const wavBlob = pcmToWav(inlineData.data, sampleRate);
+
+                const arrayBuffer = await wavBlob.arrayBuffer();
+                const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+                const dest = audioCtx.createMediaStreamDestination();
+                const source = audioCtx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(dest);
+                source.connect(audioCtx.destination); 
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 1080;
+                canvas.height = 1080;
+                const ctx = canvas.getContext('2d');
+
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+                    img.src = tempChar.imageUrl;
+                });
+
+                let frameId;
+                let startTime = performance.now();
+
+                function drawFrame(now) {
+                    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                    gradient.addColorStop(0, '#fdf8f5');
+                    gradient.addColorStop(1, '#ffe6f0');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    const elapsed = now - startTime;
+                    const scale = 1 + Math.sin(elapsed * 0.003) * 0.04; 
+                    const floatY = Math.sin(elapsed * 0.003) * 15;
+
+                    const size = 800 * scale;
+                    const x = (canvas.width - size) / 2;
+                    const y = ((canvas.height - size) / 2) - floatY - 50;
+
+                    ctx.fillStyle = "rgba(0,0,0,0.1)";
+                    ctx.beginPath();
+                    ctx.ellipse(canvas.width/2, canvas.height - 200, 250, 20, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.drawImage(img, x, y, size, size);
+
+                    ctx.fillStyle = "#4a4a4a";
+                    ctx.font = "bold 55px Rubik, Arial, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText(`"${tempChar.sentence}"`, canvas.width / 2, canvas.height - 100);
+                    
+                    ctx.fillStyle = "#9ca3af";
+                    ctx.font = "30px Rubik, Arial, sans-serif";
+                    ctx.fillText(`המוש-מוש של ${tempChar.moshName}`, canvas.width / 2, canvas.height - 40);
+
+                    frameId = requestAnimationFrame(drawFrame);
+                }
+
+                frameId = requestAnimationFrame(drawFrame);
+
+                const canvasStream = canvas.captureStream(30); 
+                const audioStream = dest.stream;
+
+                const combinedStream = new MediaStream([
+                    ...canvasStream.getTracks(),
+                    ...audioStream.getTracks()
+                ]);
+
+                let mime = 'video/webm;codecs=vp8,opus';
+                if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp9';
+                if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
+                if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/mp4';
+
+                const recorder = new MediaRecorder(combinedStream, { mimeType: mime });
+                const chunks = [];
+
+                recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+                recorder.onstop = () => {
+                    cancelAnimationFrame(frameId); 
+
+                    const blob = new Blob(chunks, { type: mime });
+                    const url = URL.createObjectURL(blob);
+                    
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+                    a.download = `המוש-מוש-שלי.${ext}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    closeCustomAlert();
+                };
+
+                recorder.start();
+                source.start();
+
+                source.onended = () => {
+                    setTimeout(() => {
+                        recorder.stop();
+                    }, 500);
+                };
+
+            } catch (error) {
+                console.error("שגיאה ביצירת הסרטון:", error);
+                showCustomAlert("אופס, אירעה שגיאה ביצירת הסרטון. ייתכן שיש עומס על השרת, אנא נסו שוב.");
+            }
+        }
+
+        function playSOSVoice() {
+            const text = document.getElementById('sosSentence').innerText;
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text.replace(/"/g, ''));
+            utterance.lang = 'he-IL'; 
+            
+            const gender = currentKidId ? (kidsData.find(k => k.id === currentKidId)?.char?.gender || 'female') : 'female';
+            if (gender === 'female') {
+                utterance.pitch = 1.4;
+                utterance.rate = 0.85;
+            } else {
+                utterance.pitch = 0.8;
+                utterance.rate = 0.85;
+            }
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function openSOS(kidId) {
+            const kid = kidsData.find(k => k.id === kidId);
+            if(!kid || !kid.hasCharacter) return;
+            
+            currentKidId = kidId;
+            document.getElementById('sosKidName').innerText = `המוש-מוש של ${kid.name}`;
+            document.getElementById('sosSentence').innerText = `"${kid.char.sentence}"`;
+            document.getElementById('sosImage').src = kid.char.imageUrl;
+            
+            document.getElementById('sosModal').classList.remove('hidden-step');
+            document.getElementById('sosModal').classList.add('flex');
+            
+            setTimeout(playSOSVoice, 400);
+        }
+
+        function closeSOS() {
+            document.getElementById('sosModal').classList.add('hidden-step');
+            document.getElementById('sosModal').classList.remove('flex');
+            window.speechSynthesis.cancel();
+        }
+
+    </script>
+</body>
+</html>
